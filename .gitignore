@@ -1,0 +1,50 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+# .env.local.example에는 실제 값이 없으므로 템플릿으로 공유하기 위해 예외 처리한다.
+!.env.local.example
+
+# vercel
+.vercel
+
+# 연구 데이터 저장 파일 (로컬 전용, 저장소에 포함하지 않음)
+/data/
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# next dev가 자동 생성하는 AGENTS.md의 중복 파일(맥OS 파일 중복 생성 artifact).
+# 로컬에는 그대로 두되, GitHub 업로드 대상에서만 제외한다.
+AGENTS 2.md
