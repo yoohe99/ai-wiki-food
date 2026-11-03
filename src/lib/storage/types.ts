@@ -1,4 +1,5 @@
 import type {
+  DeletedProjectBundle,
   NewProvisioningLogEntryInput,
   NewResearchMaterialInput,
   NewResearchProjectInput,
@@ -19,12 +20,31 @@ export interface DataStore {
   listProjects(): Promise<ResearchProject[]>;
   getProject(id: string): Promise<ResearchProject | undefined>;
   createProject(input: NewResearchProjectInput): Promise<ResearchProject>;
+  // 없는 id면 undefined.
+  updateProject(
+    id: string,
+    input: NewResearchProjectInput
+  ): Promise<ResearchProject | undefined>;
+  // 연결된 자료·학위논문도 함께 삭제하되, 먼저 보관 파일(trashFile)로 남긴다.
+  deleteProject(
+    id: string
+  ): Promise<{ bundle: DeletedProjectBundle; trashFile: string } | undefined>;
 
   listMaterials(projectId: string): Promise<ResearchMaterial[]>;
+  listAllMaterials(): Promise<ResearchMaterial[]>;
+  getMaterial(id: string): Promise<ResearchMaterial | undefined>;
   createMaterial(
     projectId: string,
     input: NewResearchMaterialInput
   ): Promise<ResearchMaterial>;
+  updateMaterial(
+    id: string,
+    input: NewResearchMaterialInput
+  ): Promise<ResearchMaterial | undefined>;
+  // 삭제 전에 보관 파일(trashFile)로 남긴다.
+  deleteMaterial(
+    id: string
+  ): Promise<{ material: ResearchMaterial; trashFile: string } | undefined>;
 
   // 프로젝트 생성 시 Google Drive/옵시디언 폴더 자동 생성 이력.
   addProvisioningLogEntry(

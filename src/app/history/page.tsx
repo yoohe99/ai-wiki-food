@@ -61,7 +61,13 @@ function buildAttemptLabels(
 }
 
 export default async function HistoryPage() {
-  const log = await getStore().listProvisioningLog();
+  const store = getStore();
+  const [log, projects] = await Promise.all([
+    store.listProvisioningLog(),
+    store.listProjects(),
+  ]);
+  // 삭제된 프로젝트의 이력은 기록으로 남기되, 열 수 없으므로 링크를 걸지 않는다.
+  const existingProjectIds = new Set(projects.map((project) => project.id));
   const attemptLabels = buildAttemptLabels(log);
 
   return (
@@ -109,13 +115,23 @@ export default async function HistoryPage() {
                     {formatDateTime(entry.attemptedAt)}
                   </td>
                   <td className="px-4 py-3">
-                    <Link
-                      href={`/projects/${entry.projectId}`}
-                      title={entry.projectName}
-                      className="block truncate font-medium text-indigo-600 hover:underline"
-                    >
-                      {entry.projectName}
-                    </Link>
+                    {existingProjectIds.has(entry.projectId) ? (
+                      <Link
+                        href={`/projects/${entry.projectId}`}
+                        title={entry.projectName}
+                        className="block truncate font-medium text-indigo-600 hover:underline"
+                      >
+                        {entry.projectName}
+                      </Link>
+                    ) : (
+                      <span
+                        title={entry.projectName}
+                        className="block truncate text-slate-400"
+                      >
+                        {entry.projectName}{" "}
+                        <span className="text-xs">(삭제됨)</span>
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <div className="whitespace-nowrap text-slate-700">

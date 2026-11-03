@@ -6,7 +6,10 @@ import { useState } from "react";
 
 const NAV_ITEMS = [
   { href: "/", label: "홈" },
+  { href: "/dashboard", label: "대시보드" },
   { href: "/projects", label: "연구 프로젝트" },
+  { href: "/library", label: "라이브러리" },
+  { href: "/timeline", label: "타임라인" },
   { href: "/write", label: "AI 글쓰기" },
   { href: "/history", label: "생성 이력" },
   { href: "/settings/obsidian", label: "옵시디언 설정" },
@@ -32,12 +35,12 @@ export default function NavBar() {
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-1 sm:flex">
+        <nav className="hidden items-center gap-1 lg:flex">
           {NAV_ITEMS.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+              className={`whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors ${
                 isActive(item.href)
                   ? "bg-indigo-50 text-indigo-700"
                   : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
@@ -53,7 +56,7 @@ export default function NavBar() {
           onClick={() => setOpen((v) => !v)}
           aria-label="메뉴 열기"
           aria-expanded={open}
-          className="flex h-9 w-9 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 sm:hidden"
+          className="flex h-9 w-9 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 lg:hidden"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -73,7 +76,7 @@ export default function NavBar() {
       </div>
 
       {open && (
-        <nav className="flex flex-col gap-1 border-t border-slate-200 bg-white px-4 py-3 sm:hidden">
+        <nav className="flex flex-col gap-1 border-t border-slate-200 bg-white px-4 py-3 lg:hidden">
           {NAV_ITEMS.map((item) => (
             <Link
               key={item.href}
