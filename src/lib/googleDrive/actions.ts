@@ -1,5 +1,8 @@
 "use server";
 
+import { isReadOnlyDemo, READ_ONLY_MESSAGE } from "@/lib/demoMode";
+import { getActionDenial } from "@/lib/auth/dal";
+
 import { revalidatePath } from "next/cache";
 import { getStore } from "@/lib/storage";
 import { saveAiDraftToGoogleDrive } from "@/lib/googleDrive/aiDraftExporter";
@@ -21,6 +24,11 @@ export async function disconnectGoogleAction(
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   formData: FormData
 ): Promise<DisconnectActionState> {
+  // 읽기 전용 시연판에서는 저장·외부 호출을 하지 않는다.
+  if (isReadOnlyDemo()) return { status: "error", message: READ_ONLY_MESSAGE };
+  // 로그인 모드: 서버에서 권한을 다시 확인한다(로컬 모드에서는 항상 허용).
+  const authDenied = await getActionDenial("admin");
+  if (authDenied) return { status: "error", message: authDenied };
   await clearTokens();
   revalidatePath("/settings/google-drive");
   revalidatePath("/projects");
@@ -39,6 +47,11 @@ export async function exportProjectToGoogleDriveAction(
   prevState: GoogleExportActionState,
   formData: FormData
 ): Promise<GoogleExportActionState> {
+  // 읽기 전용 시연판에서는 저장·외부 호출을 하지 않는다.
+  if (isReadOnlyDemo()) return { status: "error", message: READ_ONLY_MESSAGE };
+  // 로그인 모드: 서버에서 권한을 다시 확인한다(로컬 모드에서는 항상 허용).
+  const authDenied = await getActionDenial("admin");
+  if (authDenied) return { status: "error", message: authDenied };
   const format = (formData.get("format") as GoogleExportFormat) || "markdown";
 
   const project = await getStore().getProject(projectId);
@@ -77,6 +90,11 @@ export async function saveAiDraftToGoogleDriveAction(
   prevState: SaveDraftActionState,
   formData: FormData
 ): Promise<SaveDraftActionState> {
+  // 읽기 전용 시연판에서는 저장·외부 호출을 하지 않는다.
+  if (isReadOnlyDemo()) return { status: "error", message: READ_ONLY_MESSAGE };
+  // 로그인 모드: 서버에서 권한을 다시 확인한다(로컬 모드에서는 항상 허용).
+  const authDenied = await getActionDenial("admin");
+  if (authDenied) return { status: "error", message: authDenied };
   const projectId = String(formData.get("projectId") ?? "").trim();
   const topic = String(formData.get("topic") ?? "").trim();
   const writingTypeLabel = String(formData.get("writingTypeLabel") ?? "").trim();

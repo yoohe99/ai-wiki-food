@@ -1,10 +1,15 @@
 "use server";
 
+import { isReadOnlyDemo, READ_ONLY_MESSAGE } from "@/lib/demoMode";
+import { getActionDenial } from "@/lib/auth/dal";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getStore } from "@/lib/storage";
+import { storeErrorMessage } from "@/lib/storage/supabaseStore";
 import { provisionProjectFolders } from "@/lib/provisioning/service";
 import {
+  normalizeDoi,
   parseMaterialLanguage,
   parseMaterialRelevance,
   parseMaterialStatus,
@@ -13,6 +18,9 @@ import {
 import type { NewResearchMaterialInput } from "@/lib/types";
 
 export async function createProjectAction(formData: FormData) {
+  // 읽기 전용 시연판에서는 저장·외부 호출을 하지 않는다.
+  if (isReadOnlyDemo()) redirect("/projects?notice=read-only");
+  if (await getActionDenial("admin")) redirect("/forbidden");
   const name = String(formData.get("name") ?? "").trim();
   const topic = String(formData.get("topic") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
@@ -21,7 +29,14 @@ export async function createProjectAction(formData: FormData) {
     throw new Error("프로젝트명과 연구 주제는 필수 입력 항목입니다.");
   }
 
-  const project = await getStore().createProject({ name, topic, description });
+  // 저장 실패(권한·용량 등)는 오류 화면 대신 안내 문구로 보여 준다.
+  let project;
+  try {
+    project = await getStore().createProject({ name, topic, description });
+  } catch (err) {
+    if (storeErrorMessage(err)) redirect("/projects?notice=store-write-failed");
+    throw err;
+  }
 
   // 옵시디언/Google Drive 폴더 자동 생성은 완전히 best-effort로 동작한다.
   // provisionProjectFolders는 내부에서 모든 오류를 잡아 이력으로 남기므로
@@ -72,6 +87,14 @@ const MATERIAL_FORM_FIELDS = [
   "memo",
   "excerpt",
   "chapterSection",
+  // 상세 서지정보(STEP 10-4)
+  "journalName",
+  "volume",
+  "issue",
+  "pages",
+  "doi",
+  "publisher",
+  "publicationPlace",
 ] as const;
 
 export type MaterialFormField = (typeof MATERIAL_FORM_FIELDS)[number];
@@ -124,6 +147,11 @@ function readMaterialForm(formData: FormData): {
   if (get("url") && !/^https?:\/\/\S+$/i.test(get("url"))) {
     fieldErrors.url = "URL은 http:// 또는 https://로 시작해야 합니다.";
   }
+  // DOI는 접두어(https://doi.org/, doi:)를 떼고 저장한다. 형식이 아니면 저장하지 않고 안내한다.
+  const doi = get("doi") ? normalizeDoi(get("doi")) : "";
+  if (doi === null) {
+    fieldErrors.doi = "DOI 형식이 아닙니다. 10.1234/abcd, https://doi.org/10.1234/abcd, doi:10.1234/abcd 중 하나로 입력하세요.";
+  }
 
   return {
     values,
@@ -144,6 +172,13 @@ function readMaterialForm(formData: FormData): {
       status,
       excerpt: get("excerpt"),
       chapterSection: get("chapterSection"),
+      journalName: get("journalName"),
+      volume: get("volume"),
+      issue: get("issue"),
+      pages: get("pages"),
+      doi: doi ?? "",
+      publisher: get("publisher"),
+      publicationPlace: get("publicationPlace"),
     },
   };
 }
@@ -153,6 +188,11 @@ export async function saveMaterialAction(
   prevState: SaveMaterialActionState,
   formData: FormData
 ): Promise<SaveMaterialActionState> {
+  // 읽기 전용 시연판에서는 저장·외부 호출을 하지 않는다.
+  if (isReadOnlyDemo()) return { status: "error", message: READ_ONLY_MESSAGE, values: readMaterialForm(formData).values };
+  // 로그인 모드: 서버에서 권한을 다시 확인한다(로컬 모드에서는 항상 허용).
+  const authDenied = await getActionDenial("admin");
+  if (authDenied) return { status: "error", message: authDenied, values: readMaterialForm(formData).values };
   const project = await getStore().getProject(projectId);
   if (!project) {
     return { status: "error", message: "프로젝트를 찾을 수 없습니다." };
@@ -168,7 +208,14 @@ export async function saveMaterialAction(
     };
   }
 
-  const material = await getStore().createMaterial(projectId, input);
+  let material;
+  try {
+    material = await getStore().createMaterial(projectId, input);
+  } catch (err) {
+    const message = storeErrorMessage(err);
+    if (message) return { status: "error", message, values: readMaterialForm(formData).values };
+    throw err;
+  }
 
   revalidatePath(`/projects/${projectId}`);
   revalidatePath("/library");
@@ -185,6 +232,11 @@ export async function updateMaterialAction(
   prevState: SaveMaterialActionState,
   formData: FormData
 ): Promise<SaveMaterialActionState> {
+  // 읽기 전용 시연판에서는 저장·외부 호출을 하지 않는다.
+  if (isReadOnlyDemo()) return { status: "error", message: READ_ONLY_MESSAGE, values: readMaterialForm(formData).values };
+  // 로그인 모드: 서버에서 권한을 다시 확인한다(로컬 모드에서는 항상 허용).
+  const authDenied = await getActionDenial("admin");
+  if (authDenied) return { status: "error", message: authDenied, values: readMaterialForm(formData).values };
   const existing = await getStore().getMaterial(materialId);
   if (!existing || existing.projectId !== projectId) {
     return { status: "error", message: "수정할 자료를 찾을 수 없습니다." };
@@ -200,7 +252,13 @@ export async function updateMaterialAction(
     };
   }
 
-  await getStore().updateMaterial(materialId, input);
+  try {
+    await getStore().updateMaterial(materialId, input);
+  } catch (err) {
+    const message = storeErrorMessage(err);
+    if (message) return { status: "error", message, values: readMaterialForm(formData).values };
+    throw err;
+  }
 
   revalidatePath(`/projects/${projectId}`);
   revalidatePath("/library");
@@ -220,9 +278,19 @@ export async function deleteMaterialAction(
   materialId: string,
   formData?: FormData
 ) {
+  // 읽기 전용 시연판에서는 저장·외부 호출을 하지 않는다.
+  if (isReadOnlyDemo()) redirect(materialReturnPath(formData, projectId, "read-only"));
+  if (await getActionDenial("admin")) redirect("/forbidden");
   const existing = await getStore().getMaterial(materialId);
   if (existing && existing.projectId === projectId) {
-    await getStore().deleteMaterial(materialId);
+    let failed = false;
+    try {
+      await getStore().deleteMaterial(materialId);
+    } catch (err) {
+      if (!storeErrorMessage(err)) throw err;
+      failed = true;
+    }
+    if (failed) redirect(materialReturnPath(formData, projectId, "store-write-failed"));
   }
 
   revalidatePath(`/projects/${projectId}`);
@@ -242,6 +310,11 @@ export async function updateProjectAction(
   prevState: SaveProjectActionState,
   formData: FormData
 ): Promise<SaveProjectActionState> {
+  // 읽기 전용 시연판에서는 저장·외부 호출을 하지 않는다.
+  if (isReadOnlyDemo()) return { status: "error", message: READ_ONLY_MESSAGE };
+  // 로그인 모드: 서버에서 권한을 다시 확인한다(로컬 모드에서는 항상 허용).
+  const authDenied = await getActionDenial("admin");
+  if (authDenied) return { status: "error", message: authDenied };
   const values = {
     name: String(formData.get("name") ?? "").trim(),
     topic: String(formData.get("topic") ?? "").trim(),
@@ -264,7 +337,14 @@ export async function updateProjectAction(
     };
   }
 
-  const project = await getStore().updateProject(projectId, values);
+  let project;
+  try {
+    project = await getStore().updateProject(projectId, values);
+  } catch (err) {
+    const message = storeErrorMessage(err);
+    if (message) return { status: "error", message, values };
+    throw err;
+  }
   if (!project) {
     return { status: "error", message: "수정할 프로젝트를 찾을 수 없습니다.", values };
   }
@@ -280,6 +360,9 @@ export async function updateProjectAction(
  * 연결 자료·학위논문은 함께 지워지지만 저장소가 먼저 data/trash/에 보관 파일로 남긴다.
  */
 export async function deleteProjectAction(projectId: string, formData: FormData) {
+  // 읽기 전용 시연판에서는 저장·외부 호출을 하지 않는다.
+  if (isReadOnlyDemo()) redirect(`/projects/${projectId}?notice=read-only`);
+  if (await getActionDenial("admin")) redirect("/forbidden");
   const project = await getStore().getProject(projectId);
   if (!project) {
     redirect("/projects");
@@ -290,7 +373,15 @@ export async function deleteProjectAction(projectId: string, formData: FormData)
     redirect(`/projects/${projectId}?notice=project-delete-cancelled`);
   }
 
-  await getStore().deleteProject(projectId);
+  // 사용자 논문이 남은 프로젝트(Supabase)나 저장 실패는 안내 문구로 돌려보낸다.
+  let failure: string | null = null;
+  try {
+    await getStore().deleteProject(projectId);
+  } catch (err) {
+    if (!storeErrorMessage(err)) throw err;
+    failure = (err as { code?: string }).code === "23503" ? "project-delete-has-theses" : "store-write-failed";
+  }
+  if (failure) redirect(`/projects/${projectId}?notice=${failure}`);
 
   revalidatePath("/projects");
   revalidatePath("/library");

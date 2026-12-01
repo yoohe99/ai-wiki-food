@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   saveMaterialAction,
   updateMaterialAction,
@@ -14,12 +14,12 @@ import {
   MATERIAL_STATUS_LABEL,
   MATERIAL_TYPE_LABEL,
 } from "@/lib/materials";
-import type { ResearchMaterial } from "@/lib/types";
+import { BIBLIO_FIELDS, type BiblioField, type MaterialType, type ResearchMaterial } from "@/lib/types";
 
 const initialState: SaveMaterialActionState = { status: "idle", message: "" };
 
 const INPUT_CLASS =
-  "rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100";
+  "rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-navy-600 focus:outline-none focus:ring-2 focus:ring-navy-100";
 const INPUT_ERROR_CLASS =
   "rounded-lg border border-rose-400 px-3 py-2.5 text-sm focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-100";
 
@@ -79,7 +79,7 @@ function FormSection({
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-6">
       <div>
         <h2 className="font-semibold text-slate-900">{title}</h2>
         {description && (
@@ -90,6 +90,44 @@ function FormSection({
     </section>
   );
 }
+
+// 상세 서지정보: 자료 유형마다 주로 쓰는 항목과 이름. 목록에 없는 유형(웹·영상 등)이나
+// 유형을 고르지 않았으면 모든 항목을 보여 준다. 값이 이미 있는 항목은 유형과 관계없이 늘 보인다.
+const BIBLIO_BY_TYPE: Partial<Record<MaterialType, BiblioField[]>> = {
+  "journal-article": ["journalName", "volume", "issue", "pages", "doi"],
+  thesis: ["publisher", "publicationPlace", "pages", "doi"],
+  book: ["publisher", "publicationPlace", "volume", "pages", "doi"],
+  report: ["publisher", "publicationPlace", "pages", "doi"],
+  news: ["journalName", "pages"],
+};
+
+const BIBLIO_LABEL: Record<BiblioField, string> = {
+  journalName: "학술지명",
+  volume: "권",
+  issue: "호",
+  pages: "페이지",
+  doi: "DOI",
+  publisher: "출판사",
+  publicationPlace: "발행지",
+};
+
+// 유형에 따라 이름만 바꾸는 항목
+function biblioLabel(field: BiblioField, type: string): string {
+  if (field === "journalName" && type === "news") return "매체명";
+  if (field === "publisher" && type === "thesis") return "학위 수여 기관";
+  if (field === "publisher" && type === "report") return "발행 기관";
+  return BIBLIO_LABEL[field];
+}
+
+const BIBLIO_PLACEHOLDER: Record<BiblioField, string> = {
+  journalName: "예) 한국식생활문화학회지",
+  volume: "예) 38",
+  issue: "예) 2",
+  pages: "예) 115-130",
+  doi: "예) 10.1234/abcd.2023.001",
+  publisher: "예) 가상출판사",
+  publicationPlace: "예) 서울",
+};
 
 // 수정할 자료의 저장값을 입력칸 문자열로 바꾼다.
 function toFormValues(
@@ -111,6 +149,13 @@ function toFormValues(
     memo: material.memo,
     excerpt: material.excerpt,
     chapterSection: material.chapterSection,
+    journalName: material.journalName,
+    volume: material.volume,
+    issue: material.issue,
+    pages: material.pages,
+    doi: material.doi,
+    publisher: material.publisher,
+    publicationPlace: material.publicationPlace,
   };
 }
 
@@ -146,6 +191,15 @@ export default function MaterialForm({
   const error = (field: MaterialFormField) => state.fieldErrors?.[field];
   const inputClass = (field: MaterialFormField) =>
     error(field) ? INPUT_ERROR_CLASS : INPUT_CLASS;
+  // 상세 서지정보 표시용: 고른 자료 유형과 '모든 항목 보기'
+  // 사용자가 고른 유형은 그때의 저장 결과(state)와 함께 기억한다. 저장을 누르면(성공·실패) 폼과
+  // 선택 상자가 결과값으로 다시 채워지므로, 그 뒤에는 선택 상자의 값(value)을 따른다.
+  const [typeChoice, setTypeChoice] = useState({ after: state, value: value("materialType") });
+  const materialType = typeChoice.after === state ? typeChoice.value : value("materialType");
+  const [showAllBiblio, setShowAllBiblio] = useState(false);
+  const typeFields = BIBLIO_BY_TYPE[materialType as MaterialType];
+  const biblioVisible = (field: BiblioField) =>
+    showAllBiblio || !typeFields || typeFields.includes(field) || !!value(field) || !!error(field);
   const projectHref = `/projects/${projectId}`;
   const cancelHref =
     returnTo ??
@@ -228,9 +282,12 @@ export default function MaterialForm({
         </Field>
         <Field id="materialType" label="자료 유형" error={error("materialType")}>
           <select
+            // 저장 실패 후 폼이 다시 채워질 때 선택 상자도 입력값으로 돌아오도록, 기본값이 바뀌면 새로 그린다.
+            key={`materialType:${value("materialType")}`}
             id="materialType"
             name="materialType"
             defaultValue={value("materialType")}
+            onChange={(e) => setTypeChoice({ after: state, value: e.target.value })}
             className={`bg-white ${inputClass("materialType")}`}
           >
             <option value="">선택 안 함</option>
@@ -243,6 +300,8 @@ export default function MaterialForm({
         </Field>
         <Field id="language" label="언어" error={error("language")}>
           <select
+            // 저장 실패 후 폼이 다시 채워질 때 선택 상자도 입력값으로 돌아오도록, 기본값이 바뀌면 새로 그린다.
+            key={`language:${value("language")}`}
             id="language"
             name="language"
             defaultValue={value("language")}
@@ -256,7 +315,7 @@ export default function MaterialForm({
             ))}
           </select>
         </Field>
-        <Field id="source" label="출처" hint="학술지명, 언론사, 출판사 등" error={error("source")}>
+        <Field id="source" label="출처" hint="자유 형식 출처 · 학술지명·권호 등은 아래 상세 서지정보에" error={error("source")}>
           <input
             id="source"
             name="source"
@@ -276,6 +335,41 @@ export default function MaterialForm({
             className={inputClass("url")}
           />
         </Field>
+      </FormSection>
+
+      <FormSection
+        title="상세 서지정보"
+        description="본문 인용·각주·참고문헌을 만들 때 쓰입니다. 모두 선택 항목이며, 자료 유형에 맞는 항목을 먼저 보여 줍니다."
+      >
+        {BIBLIO_FIELDS.map((field) => (
+          // 숨긴 항목도 폼에 남겨 두어(값 유지) 유형을 바꿔도 입력한 값이 지워지지 않게 한다.
+          <div key={field} className={biblioVisible(field) ? "" : "hidden"}>
+            <Field
+              id={field}
+              label={biblioLabel(field, materialType)}
+              hint={field === "doi" ? "10.xxxx/…, https://doi.org/…, doi:… 형식 모두 가능" : undefined}
+              error={error(field)}
+            >
+              <input
+                id={field}
+                name={field}
+                type="text"
+                defaultValue={value(field)}
+                placeholder={BIBLIO_PLACEHOLDER[field]}
+                className={inputClass(field)}
+              />
+            </Field>
+          </div>
+        ))}
+        {typeFields && !showAllBiblio && BIBLIO_FIELDS.some((field) => !biblioVisible(field)) && (
+          <button
+            type="button"
+            onClick={() => setShowAllBiblio(true)}
+            className="self-start text-xs font-medium text-navy-700 hover:underline sm:col-span-2"
+          >
+            모든 서지 항목 보기
+          </button>
+        )}
       </FormSection>
 
       <FormSection title="내용" description="초록과 키워드는 나중에 AI 분석에 활용됩니다.">
@@ -326,7 +420,7 @@ export default function MaterialForm({
                   defaultChecked={value("relevance") === option.value}
                   className="peer sr-only"
                 />
-                <span className="inline-flex min-w-10 items-center justify-center rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-600 transition-colors peer-checked:border-indigo-500 peer-checked:bg-indigo-50 peer-checked:font-semibold peer-checked:text-indigo-700 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-100 hover:bg-slate-50">
+                <span className="inline-flex min-w-10 items-center justify-center rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-600 transition-colors peer-checked:border-navy-600 peer-checked:bg-navy-50 peer-checked:font-semibold peer-checked:text-navy-800 peer-focus-visible:ring-2 peer-focus-visible:ring-navy-100 hover:bg-slate-50">
                   {option.label}
                 </span>
               </label>
@@ -340,6 +434,8 @@ export default function MaterialForm({
         </fieldset>
         <Field id="status" label="연구 상태" error={error("status")}>
           <select
+            // 저장 실패 후 폼이 다시 채워질 때 선택 상자도 입력값으로 돌아오도록, 기본값이 바뀌면 새로 그린다.
+            key={`status:${value("status")}`}
             id="status"
             name="status"
             defaultValue={value("status") || DEFAULT_MATERIAL_STATUS}
@@ -399,7 +495,7 @@ export default function MaterialForm({
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-lg bg-navy-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-navy-600 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isPending ? "저장 중..." : isEdit ? "수정 내용 저장" : "자료 저장"}
         </button>

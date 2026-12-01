@@ -15,16 +15,20 @@ import type {
 export type TypeKey = MaterialType | "unspecified";
 
 // 자료 유형별 색. 유형마다 고정된 색을 써서, 어느 차트에서든 같은 유형은 같은 색이다.
-// (검증된 8색 범주 팔레트를 유형 순서대로 배정. 미지정은 범주색이 아닌 회색.)
+// 전체 화면(버튼·링크 등)은 navy 중심의 절제된 팔레트를 쓰지만, 이 차트 색상만은
+// 예외로 둔다 — 한 화면에 최대 9개 유형을 동시에 구분해야 해서, 색을 4개 이하로
+// 줄이면 오히려 항목을 구분하기 어려워 가독성이 떨어지기 때문이다. 대신 채도와
+// 명도를 비슷하게 맞춘 톤-온-톤 팔레트로 통일해, 색이 여러 개라도 차분하고
+// 하나의 디자인처럼 보이게 한다. (미지정은 범주색이 아닌 중립 회색.)
 export const TYPE_COLOR: Record<TypeKey, string> = {
-  "journal-article": "#2a78d6",
-  thesis: "#eb6834",
-  news: "#1baf7a",
-  book: "#eda100",
-  report: "#e87ba4",
-  web: "#008300",
-  video: "#6250d6",
-  other: "#e34948",
+  "journal-article": "#4c72a6",
+  thesis: "#c17a3d",
+  news: "#3d9e9e",
+  book: "#c9a23d",
+  report: "#b4607e",
+  web: "#6f9e5a",
+  video: "#7d6dae",
+  other: "#a65656",
   unspecified: "#94a3b8",
 };
 

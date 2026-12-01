@@ -10,7 +10,7 @@ export interface ChartDatum {
   color?: string;
 }
 
-const COLUMN_COLOR = "#4f46e5"; // 단일 계열 막대: 앱의 강조색(indigo-600)
+const COLUMN_COLOR = "#172b4d"; // 단일 계열 막대: 앱의 강조색(navy-900, Deep Navy)
 
 export function ChartCard({
   title,
@@ -22,9 +22,9 @@ export function ChartCard({
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5">
       <div>
-        <h2 className="font-semibold text-slate-900">{title}</h2>
+        <h2 className="font-semibold text-navy-950">{title}</h2>
         {description && (
           <p className="mt-0.5 text-xs text-slate-500">{description}</p>
         )}
@@ -36,7 +36,7 @@ export function ChartCard({
 
 export function EmptyChart({ message }: { message: string }) {
   return (
-    <div className="flex h-40 items-center justify-center rounded-lg border border-dashed border-slate-200 text-sm text-slate-400">
+    <div className="flex h-40 items-center justify-center rounded-lg border border-dashed border-slate-200 text-sm text-slate-500">
       {message}
     </div>
   );
@@ -114,7 +114,7 @@ export function DonutChart({
         {data.map((d) => (
           <li
             key={d.key}
-            className={`flex items-center gap-2 ${d.count === 0 ? "text-slate-400" : "text-slate-700"}`}
+            className={`flex items-center gap-2 ${d.count === 0 ? "text-slate-500" : "text-slate-700"}`}
           >
             <span
               aria-hidden="true"
@@ -124,7 +124,7 @@ export function DonutChart({
             <span className="whitespace-nowrap">{d.label}</span>
             <span className="ml-auto whitespace-nowrap tabular-nums">
               {d.count}건
-              <span className="ml-1 text-xs text-slate-400">{percent(d.count, total)}</span>
+              <span className="ml-1 text-xs text-slate-500">{percent(d.count, total)}</span>
             </span>
           </li>
         ))}

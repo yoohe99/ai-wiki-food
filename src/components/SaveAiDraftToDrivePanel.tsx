@@ -52,7 +52,7 @@ export default function SaveAiDraftToDrivePanel({
           id="save-draft-project"
           name="projectId"
           defaultValue={projects[0]?.id}
-          className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+          className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-navy-600 focus:outline-none focus:ring-2 focus:ring-navy-100"
         >
           {projects.map((project) => (
             <option key={project.id} value={project.id}>
@@ -64,7 +64,7 @@ export default function SaveAiDraftToDrivePanel({
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-lg bg-navy-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-navy-600 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isPending ? "저장 중..." : "Google Drive에 저장"}
         </button>

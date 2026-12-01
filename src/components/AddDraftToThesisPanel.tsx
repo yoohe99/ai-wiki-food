@@ -53,7 +53,7 @@ export default function AddDraftToThesisPanel({
         </p>
         <Link
           href={`/projects/${projectId}/thesis`}
-          className="text-xs font-medium text-indigo-600 hover:underline"
+          className="text-xs font-medium text-navy-700 hover:underline"
         >
           논문 작성 화면에서 확인하기 →
         </Link>
@@ -91,7 +91,7 @@ export default function AddDraftToThesisPanel({
             name="projectId"
             value={projectId}
             onChange={(e) => setProjectId(e.target.value)}
-            className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
+            className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs focus:border-navy-600 focus:outline-none"
           >
             {projects.map((project) => (
               <option key={project.id} value={project.id}>
@@ -106,7 +106,7 @@ export default function AddDraftToThesisPanel({
             name="sectionType"
             value={sectionType}
             onChange={(e) => setSectionType(e.target.value as ThesisSectionType)}
-            className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
+            className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs focus:border-navy-600 focus:outline-none"
           >
             <option value="chapter">장</option>
             <option value="section">절</option>
@@ -121,7 +121,7 @@ export default function AddDraftToThesisPanel({
           name="heading"
           value={heading}
           onChange={(e) => setHeading(e.target.value)}
-          className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
+          className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs focus:border-navy-600 focus:outline-none"
         />
       </div>
 
@@ -138,7 +138,7 @@ export default function AddDraftToThesisPanel({
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-lg bg-navy-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-navy-600 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isPending ? "추가하는 중..." : "이 내용으로 논문에 추가"}
         </button>

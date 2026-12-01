@@ -1,0 +1,16 @@
+# Vercel 읽기 전용 시연판 업로드 제외 목록(Vercel CLI 배포 시 적용).
+# 원본 데이터(Google 토큰·Obsidian 설정 포함)와 비밀 파일은 절대 올리지 않는다.
+/data
+.env*
+*.pem
+# 시험용 자료·작업 도구·빌드 산출물
+/test-fixtures
+/scripts
+/.next
+/node_modules
+/.claude
+/.vercel
+tsconfig.tsbuildinfo
+.DS_Store
+AGENTS 2.md
+# 시연판이 읽는 복사본(demo-data/db.json)은 올린다(위 목록에 넣지 않음).

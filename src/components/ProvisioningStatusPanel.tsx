@@ -91,7 +91,7 @@ export default function ProvisioningStatusPanel({
   driveEntry?: ProvisioningLogEntry;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="rounded-xl border border-slate-200 bg-white p-5">
       <h3 className="font-semibold text-slate-900">폴더 자동 생성 상태</h3>
       <p className="mt-1 text-xs text-slate-500">
         프로젝트를 생성할 때 옵시디언/Google Drive에 프로젝트 폴더와 &quot;AI

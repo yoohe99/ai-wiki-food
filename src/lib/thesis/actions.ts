@@ -1,8 +1,13 @@
 "use server";
 
+import { isReadOnlyDemo, READ_ONLY_MESSAGE } from "@/lib/demoMode";
+import { getActionDenial } from "@/lib/auth/dal";
+
 import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { getStore } from "@/lib/storage";
+import { storeErrorMessage } from "@/lib/storage/supabaseStore";
+import { finalizeCitations } from "@/lib/thesis/citations";
 import type {
   ThesisDocumentInput,
   ThesisSection,
@@ -34,6 +39,10 @@ function parseSections(raw: string): ThesisSection[] {
         type,
         heading: typeof item.heading === "string" ? item.heading.trim() : "",
         body: typeof item.body === "string" ? item.body : "",
+        // 인용 자료(STEP 10-8). 정리는 finalizeCitations가 한다.
+        ...(Array.isArray(item.citedMaterialIds)
+          ? { citedMaterialIds: item.citedMaterialIds.filter((x): x is string => typeof x === "string") }
+          : {}),
       };
     });
 }
@@ -43,6 +52,11 @@ export async function saveThesisAction(
   prevState: SaveThesisActionState,
   formData: FormData
 ): Promise<SaveThesisActionState> {
+  // 읽기 전용 시연판에서는 저장·외부 호출을 하지 않는다.
+  if (isReadOnlyDemo()) return { status: "error", message: READ_ONLY_MESSAGE };
+  // 로그인 모드: 서버에서 권한을 다시 확인한다(로컬 모드에서는 항상 허용).
+  const authDenied = await getActionDenial("personal");
+  if (authDenied) return { status: "error", message: authDenied };
   const project = await getStore().getProject(projectId);
   if (!project) {
     return { status: "error", message: "프로젝트를 찾을 수 없습니다." };
@@ -53,17 +67,35 @@ export async function saveThesisAction(
   const department = String(formData.get("department") ?? "").trim();
   const advisor = String(formData.get("advisor") ?? "").trim();
   const submittedAt = String(formData.get("submittedAt") ?? "").trim();
-  const sections = parseSections(String(formData.get("sectionsJson") ?? "[]"));
+  // 인용 번호표(STEP 10-8). 형식이 깨졌으면 빈 번호표로 보고, 절의 인용 자료로 다시 만든다.
+  let registryRaw: unknown = [];
+  try {
+    registryRaw = JSON.parse(String(formData.get("citationRegistryJson") ?? "[]"));
+  } catch {
+    registryRaw = [];
+  }
+  const { sections, citationRegistry } = finalizeCitations(
+    parseSections(String(formData.get("sectionsJson") ?? "[]")),
+    registryRaw
+  );
 
-  await getStore().saveThesis({
-    projectId,
-    title,
-    author,
-    department,
-    advisor,
-    submittedAt,
-    sections,
-  });
+  try {
+    await getStore().saveThesis({
+      projectId,
+      title,
+      author,
+      department,
+      advisor,
+      submittedAt,
+      sections,
+      // 인용 정보가 없으면 필드를 만들지 않는다(예전 형식 그대로).
+      ...(citationRegistry ? { citationRegistry } : {}),
+    });
+  } catch (err) {
+    const message = storeErrorMessage(err);
+    if (message) return { status: "error", message };
+    throw err;
+  }
 
   revalidatePath(`/projects/${projectId}/thesis`);
 
@@ -84,6 +116,11 @@ export async function addDraftSectionToThesisAction(
   prevState: AddDraftSectionActionState,
   formData: FormData
 ): Promise<AddDraftSectionActionState> {
+  // 읽기 전용 시연판에서는 저장·외부 호출을 하지 않는다.
+  if (isReadOnlyDemo()) return { status: "error", message: READ_ONLY_MESSAGE };
+  // 로그인 모드: 서버에서 권한을 다시 확인한다(로컬 모드에서는 항상 허용).
+  const authDenied = await getActionDenial("personal");
+  if (authDenied) return { status: "error", message: authDenied };
   const projectId = String(formData.get("projectId") ?? "").trim();
   const sectionType: ThesisSectionType =
     formData.get("sectionType") === "section" ? "section" : "chapter";
@@ -122,9 +159,17 @@ export async function addDraftSectionToThesisAction(
     advisor: existing?.advisor ?? "",
     submittedAt: existing?.submittedAt ?? "",
     sections: [...(existing?.sections ?? []), newSection],
+    // 기존 인용 번호표를 그대로 이어 간다(STEP 10-8). 없으면 만들지 않는다.
+    ...(existing?.citationRegistry ? { citationRegistry: existing.citationRegistry } : {}),
   };
 
-  await store.saveThesis(updated);
+  try {
+    await store.saveThesis(updated);
+  } catch (err) {
+    const message = storeErrorMessage(err);
+    if (message) return { status: "error", message };
+    throw err;
+  }
 
   revalidatePath(`/projects/${projectId}/thesis`);
 

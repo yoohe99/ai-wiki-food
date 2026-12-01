@@ -1,4 +1,5 @@
 import { mkdir, writeFile } from "fs/promises";
+import { assertWritable } from "@/lib/demoMode";
 import path from "path";
 import type { ResearchMaterial, ResearchProject } from "@/lib/types";
 import { sanitizeFolderName } from "@/lib/obsidian/paths";
@@ -46,6 +47,7 @@ export async function ensureObsidianProjectFolderStructure(
   vaultPath: string,
   project: Pick<ResearchProject, "id" | "name">
 ): Promise<string> {
+  assertWritable(); // 시연판에서는 Obsidian Vault에 쓰지 않는다
   const trimmedVaultPath = vaultPath.trim();
   if (!trimmedVaultPath) {
     throw new Error(
@@ -167,6 +169,7 @@ export async function exportProjectToObsidian(
   project: ResearchProject,
   materials: ResearchMaterial[]
 ): Promise<ObsidianExportResult> {
+  assertWritable(); // 시연판에서는 Obsidian Vault에 쓰지 않는다
   const trimmedVaultPath = vaultPath.trim();
 
   if (!trimmedVaultPath) {

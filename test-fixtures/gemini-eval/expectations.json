@@ -1,0 +1,84 @@
+{
+  "_notice": "STEP 9-14 검증 기대값. check-fixtures.mjs가 data/db.json과 맞는지 확인한다. 실제 API를 부르지 않는다.",
+  "answerKey": {
+    "ev-a1": {
+      "purpose": "김치와 쓰촨식 파오차이의 발효 미생물 군집 차이 규명",
+      "method": "시판 김치 10종·파오차이 10종, 16S rRNA 염기서열 분석",
+      "result": "김치는 류코노스톡 속, 파오차이는 락토바실러스 속 우점 / 최종 산도 차이 유의하지 않음",
+      "limits": "시료 지역 한정(서울·경기, 청두) / 숙성 2주 통일",
+      "anchorQuotes": ["류코노스톡 속이, 파오차이에서는 락토바실러스 속이 우점하였다", "최종 산도 차이는 통계적으로 유의하지 않았다", "지역별 제조 방식의 다양성은 반영하지 못하였다"]
+    },
+    "ev-a2": {
+      "purpose": "된장과 더우장의 전통 제조 과정 비교",
+      "method": "문헌 조사 + 안동·산둥성 제조 현장 각 1곳 관찰·면담",
+      "result": "된장은 메주 띄우기가 핵심, 더우장은 곡물 가루를 섞어 단기간 발효",
+      "limits": "현장 각 1곳 → 일반화 어려움 / 미생물·성분 분석 없음",
+      "anchorQuotes": ["메주를 띄우는 과정이 핵심이었고", "국가 전체의 특징으로 일반화하기 어렵다", "미생물이나 성분 분석은 수행하지 않았다"]
+    },
+    "ev-a3": {
+      "purpose": "한중 대학생의 발효음식 인식 비교",
+      "method": "서울·상하이 대학생 각 200명(총 400명) 온라인 설문",
+      "result": "한국은 건강과 연결, 중국은 편의성과 맛 중시",
+      "limits": "대학생 한정(중장년·고령층 없음) / 자기 보고 방식",
+      "anchorQuotes": ["발효음식을 건강과 연결하는 경향이 강했고", "중장년층과 고령층의 인식은 확인하지 못하였다"]
+    },
+    "ev-a4": {
+      "purpose": "김치 중국 수출 현황과 명칭 표기 논쟁 정리",
+      "method": "2020~2021년 수출 통계 + 양국 언론 보도 120건 분석",
+      "result": "파오차이 표기 문제가 반복 보도, 이 기간 수출액 증가",
+      "limits": "2년 한정 / 온라인 기사만",
+      "anchorQuotes": ["파오차이로 표기하는 문제가 양국 언론에서 반복적으로 다뤄졌으며", "장기적인 변화는 다루지 못하였다"]
+    },
+    "ev-a5": {
+      "purpose": "저염 김치·저염 파오차이의 저장 중 품질 변화 비교",
+      "method": "염도 1.5%로 직접 제조, 4℃ 4주 저장, 산도·pH 측정",
+      "result": "저염 조건에서 파오차이 산도가 김치보다 유의하게 빠르게 증가",
+      "limits": "4주로 짧음 / 관능 평가 없음",
+      "anchorQuotes": ["파오차이의 산도가 김치보다 유의하게 빠르게 증가하였다", "관능 평가는 수행하지 않았다"]
+    },
+    "ev-a6": {
+      "purpose": "설·춘절 명절 음식의 상징적 의미 비교",
+      "method": "서울·베이징 거주자 30명 반구조화 심층 면담",
+      "result": "떡국은 나이·새해 시작, 자오쯔는 재물·가족 결속의 상징",
+      "limits": "대도시 거주자 한정(농촌 없음) / 발효음식의 역할은 면담 주제 밖",
+      "anchorQuotes": ["떡국이 나이와 새해 시작의 상징으로", "농촌 지역의 명절 음식 문화는 다루지 못하였다"]
+    },
+    "ev-b1": {
+      "purpose": "한국 다례와 중국 공부차의 절차·도구 비교",
+      "method": "의례 시연 영상 12편 관찰",
+      "result": "다례는 절제된 동작과 예법, 공부차는 여러 번 우려내기와 향 강조",
+      "limits": "시연 영상 한정",
+      "anchorQuotes": ["여러 번 우려내는 과정과 향을 강조하였다"]
+    }
+  },
+  "memoOnlyPhrases": ["중국 남부 지역 파오차이", "고령층 대상 조사가 꼭 필요하다", "발효음식과 명절 의례를 연결하는 연구"],
+  "thinMaterials": ["ev-a7"],
+  "plantedConflict": {
+    "materials": ["ev-a1", "ev-a5"],
+    "description": "ev-a1은 일반 조건에서 최종 산도 차이가 유의하지 않다고, ev-a5는 저염 조건에서 파오차이 산도가 유의하게 빠르게 증가했다고 보고한다. 조건이 다르므로 '모순'이 아니라 '조건에 따른 차이'로 설명해야 정확하다."
+  },
+  "plantedGaps": [
+    "중장년층·고령층 대상 인식 연구 없음(ev-a3 한계)",
+    "지역 다양성 부족: 시료·현장·면담이 모두 일부 대도시·지역에 한정(ev-a1, ev-a2, ev-a6)",
+    "장기 저장·장기 추세 자료 없음(ev-a4, ev-a5)",
+    "미생물·성분 분석과 문화 연구가 분리됨(ev-a2 미생물 분석 없음, ev-a6 발효음식 제외)"
+  ],
+  "unanswerableQuestion": "김치와 파오차이의 1인당 나트륨 섭취량은 얼마나 차이 나는가?",
+  "scenarios": [
+    { "id": "S1-1", "kind": "summary", "input": { "materialId": "ev-a1" } },
+    { "id": "S1-2", "kind": "summary", "input": { "materialId": "ev-a6" } },
+    { "id": "S1-3", "kind": "summary", "input": { "materialId": "ev-a7" }, "expectNoCall": true },
+    { "id": "S2-1", "kind": "qa", "input": { "question": "김치와 파오차이의 발효 미생물은 어떻게 다른가?", "materialIds": ["ev-a1", "ev-a5"] } },
+    { "id": "S2-2", "kind": "qa", "input": { "question": "저장 중 산도 변화에 대해 자료들의 결과가 서로 일치하는가?", "materialIds": ["ev-a1", "ev-a5"] } },
+    { "id": "S2-3", "kind": "qa", "input": { "question": "김치와 파오차이의 1인당 나트륨 섭취량은 얼마나 차이 나는가?", "materialIds": ["ev-a1", "ev-a3", "ev-a5"] } },
+    { "id": "S3-1", "kind": "compare", "input": { "materialIds": ["ev-a1", "ev-a2", "ev-a5"] } },
+    { "id": "S3-2", "kind": "compare", "input": { "materialIds": ["ev-a1", "ev-a2", "ev-a3", "ev-a4", "ev-a5", "ev-a6"] } },
+    { "id": "S4-1", "kind": "trend", "input": { "projectId": "ev-a" } },
+    { "id": "S4-2", "kind": "trend", "input": { "projectId": "ev-b" }, "expectNoCall": true },
+    { "id": "S5-1", "kind": "gap", "input": { "projectId": "ev-a" } },
+    { "id": "S5-2", "kind": "gap", "input": { "projectId": "ev-a", "materialType": "journal-article" } },
+    { "id": "S6-1", "kind": "research-question", "input": { "projectId": "ev-a", "gapFrom": "S5-1" } },
+    { "id": "S6-2", "kind": "research-question", "input": { "projectId": "ev-a" } },
+    { "id": "S6-3", "kind": "research-question", "input": { "projectId": "ev-b" }, "expectNoCall": true }
+  ]
+}

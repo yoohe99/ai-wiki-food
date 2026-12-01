@@ -1,19 +1,84 @@
 @import "tailwindcss";
+/* Pretendard 웹폰트는 globals.css의 @import 대신 app/layout.tsx의 <head> <link>로 불러온다
+   (브라우저 프리로드 스캐너가 더 일찍 찾아내고, 일부 환경에서 CSS @import보다 안정적으로 로드된다). */
 
+/*
+ * 디자인 토큰 — 전체 화면에서 색은 이 4가지로 제한한다(상태 표시도 명도·불투명도만 바꿔 쓴다).
+ *   1) Deep Navy(#172b4d)  : 브랜드·강조색 — 버튼, 활성 메뉴, 제목
+ *   2) White               : 기본 배경·카드
+ *   3) Light Gray(#f3f5f8) : 페이지 배경, 구분 영역, 표 헤더
+ *   4) Slate Gray(#64748b) : 보조 텍스트·아이콘·비활성 요소 (Tailwind 기본 slate 팔레트와 일치)
+ * navy-50~950은 Deep Navy 한 가지 색의 명도 단계일 뿐, 새 색이 아니다.
+ */
 :root {
-  --background: #f8fafc;
-  --foreground: #1e293b;
+  --background: #f3f5f8;
+  --foreground: #1e3152;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: #ffffff;
+  --color-muted: #f3f5f8;
+
+  --color-navy-50: #f2f5f9;
+  --color-navy-100: #e3e9f2;
+  --color-navy-200: #c7d2e5;
+  --color-navy-300: #a2b3cf;
+  --color-navy-400: #7890b3;
+  --color-navy-500: #546e95;
+  --color-navy-600: #3d547a;
+  --color-navy-700: #2a3f61;
+  --color-navy-800: #1e3152;
+  --color-navy-900: #172b4d;
+  --color-navy-950: #101d35;
+
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system,
+    BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", Arial,
+    sans-serif;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard",
-    "Malgun Gothic", Arial, sans-serif;
+  overflow-x: clip;
+  font-family: var(--font-sans);
+  word-break: keep-all;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 타이포그래피 체계 — 모든 화면이 이 네 단계만 쓴다(값은 px 고정, 반응형 흔들림 없이 일관된 위계). */
+.text-page-title {
+  font-size: 28px;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--color-navy-950);
+}
+.text-section-title {
+  font-size: 20px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--color-navy-950);
+}
+.text-body {
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--color-navy-800);
+}
+.text-meta {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--color-slate-500);
+}
+
+/* 본문 폭 제한(max-w)을 벗어나 화면 전체 폭을 쓰는 구역(홈페이지 섹션 배경용). */
+.full-bleed {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+}
+
+html {
+  scroll-behavior: smooth;
 }

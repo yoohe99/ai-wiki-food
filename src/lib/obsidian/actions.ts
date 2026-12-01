@@ -1,5 +1,8 @@
 "use server";
 
+import { isReadOnlyDemo, READ_ONLY_MESSAGE } from "@/lib/demoMode";
+import { getActionDenial } from "@/lib/auth/dal";
+
 import { revalidatePath } from "next/cache";
 import { getStore } from "@/lib/storage";
 import { exportProjectToObsidian } from "@/lib/obsidian/exporter";
@@ -20,6 +23,11 @@ export async function saveObsidianSettingsAction(
   prevState: SettingsActionState,
   formData: FormData
 ): Promise<SettingsActionState> {
+  // 읽기 전용 시연판에서는 저장·외부 호출을 하지 않는다.
+  if (isReadOnlyDemo()) return { status: "error", message: READ_ONLY_MESSAGE, vaultPath: String(formData.get("vaultPath") ?? "") };
+  // 로그인 모드: 서버에서 권한을 다시 확인한다(로컬 모드에서는 항상 허용).
+  const authDenied = await getActionDenial("admin");
+  if (authDenied) return { status: "error", message: authDenied, vaultPath: String(formData.get("vaultPath") ?? "") };
   const vaultPath = String(formData.get("vaultPath") ?? "").trim();
 
   if (!vaultPath) {
@@ -61,6 +69,11 @@ export async function exportProjectToObsidianAction(
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   formData: FormData
 ): Promise<ExportActionState> {
+  // 읽기 전용 시연판에서는 저장·외부 호출을 하지 않는다.
+  if (isReadOnlyDemo()) return { status: "error", message: READ_ONLY_MESSAGE };
+  // 로그인 모드: 서버에서 권한을 다시 확인한다(로컬 모드에서는 항상 허용).
+  const authDenied = await getActionDenial("admin");
+  if (authDenied) return { status: "error", message: authDenied };
   const [settings, project] = await Promise.all([
     getObsidianSettings(),
     getStore().getProject(projectId),

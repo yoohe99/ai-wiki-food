@@ -67,6 +67,78 @@ export function materialYear(material: Pick<ResearchMaterial, "year">): string |
   return /^(\d{4})/.exec(material.year)?.[1] ?? null;
 }
 
+/**
+ * DOI 정규화. "10.xxxx/…", "https://doi.org/10.xxxx/…", "http://dx.doi.org/…", "doi:10.xxxx/…" 모두 받아
+ * 접두어만 떼고 나머지(대소문자 포함)는 그대로 둔다. DOI 형식(10.숫자4~9자리/…)이 아니면 null.
+ * DOI를 만들거나 추측하지 않는다.
+ */
+export function normalizeDoi(value: string): string | null {
+  let v = value.trim();
+  if (!v) return null;
+  if (/%[0-9a-f]{2}/i.test(v)) {
+    try {
+      v = decodeURIComponent(v);
+    } catch {
+      // 잘못된 %인코딩이면 원문 그대로 검사한다
+    }
+  }
+  v = v
+    .replace(/^https?:\/\/(dx\.)?doi\.org\//i, "")
+    .replace(/^doi:\s*/i, "")
+    .trim();
+  return /^10\.\d{4,9}\/\S+$/.test(v) ? v : null;
+}
+
+/**
+ * 상세 서지정보 한 줄 요약(화면 표시용, 인용 스타일 아님). 예) "한국식생활문화학회지 38(2) · 115-130쪽 · 서울: 가상출판사".
+ * 값이 하나도 없으면 빈 문자열.
+ */
+export function biblioSummary(
+  m: Pick<ResearchMaterial, "journalName" | "volume" | "issue" | "pages" | "publisher" | "publicationPlace">
+): string {
+  const volumeIssue = m.volume ? (m.issue ? `${m.volume}(${m.issue})` : m.volume) : m.issue ? `(${m.issue})` : "";
+  const journal = [m.journalName, volumeIssue].filter(Boolean).join(" ");
+  const pages = m.pages ? (/^[\d\s,–-]+$/.test(m.pages) ? `${m.pages}쪽` : m.pages) : "";
+  const publisher = [m.publicationPlace, m.publisher].filter(Boolean).join(": ");
+  return [journal, pages, publisher].filter(Boolean).join(" · ");
+}
+
+/** 자료 검색에서 보는 항목. Library 화면과 AI 글쓰기 자료 선택이 같은 규칙을 쓴다. */
+export type MaterialSearchFields = Pick<
+  ResearchMaterial,
+  "title" | "authors" | "keywords" | "tags" | "abstract" | "journalName" | "publisher" | "doi"
+>;
+
+/** 검색어의 모든 단어(공백 구분, 대소문자 무시)가 들어 있는 자료인지. 검색어가 비면 true. */
+export function materialMatchesSearch(material: MaterialSearchFields, q: string): boolean {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return true;
+  const haystack = [
+    material.title,
+    material.authors,
+    material.keywords,
+    material.tags,
+    material.abstract,
+    material.journalName,
+    material.publisher,
+    material.doi,
+  ]
+    .join("\n")
+    .toLowerCase();
+  // 여러 단어를 입력하면 모든 단어가 들어 있는 자료만 보여 준다.
+  return words.every((word) => haystack.includes(word));
+}
+
+/** doi.org 주소(화면 링크용). */
+export function doiUrl(doi: string): string {
+  return `https://doi.org/${encodeURI(doi)}`;
+}
+
+/** DOI 비교용 키(DOI는 대소문자를 구분하지 않는다). */
+export function doiKey(doi: string): string {
+  return doi.trim().toLowerCase();
+}
+
 function asString(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
@@ -96,5 +168,12 @@ export function normalizeMaterial(raw: ResearchMaterial): ResearchMaterial {
     status: parseMaterialStatus(data.status),
     excerpt: asString(data.excerpt),
     chapterSection: asString(data.chapterSection),
+    journalName: asString(data.journalName),
+    volume: asString(data.volume),
+    issue: asString(data.issue),
+    pages: asString(data.pages),
+    doi: asString(data.doi),
+    publisher: asString(data.publisher),
+    publicationPlace: asString(data.publicationPlace),
   };
 }

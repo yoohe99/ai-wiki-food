@@ -1,5 +1,8 @@
 import type {
+  AiAnalysis,
+  AiAnalysisUpdate,
   DeletedProjectBundle,
+  NewAiAnalysisInput,
   NewProvisioningLogEntryInput,
   NewResearchMaterialInput,
   NewResearchProjectInput,
@@ -37,6 +40,11 @@ export interface DataStore {
     projectId: string,
     input: NewResearchMaterialInput
   ): Promise<ResearchMaterial>;
+  // 여러 건을 한 번에 등록(전부 저장되거나 하나도 저장되지 않음)
+  createMaterials(
+    projectId: string,
+    inputs: NewResearchMaterialInput[]
+  ): Promise<ResearchMaterial[]>;
   updateMaterial(
     id: string,
     input: NewResearchMaterialInput
@@ -58,4 +66,17 @@ export interface DataStore {
   // 학위논문 작성 기능. 프로젝트당 논문 1개(없으면 undefined).
   getThesis(projectId: string): Promise<ThesisDocument | undefined>;
   saveThesis(input: ThesisDocumentInput): Promise<ThesisDocument>;
+
+  // AI 분석 기록. 목록은 최근 생성순. 없는 id면 undefined.
+  listAiAnalyses(): Promise<AiAnalysis[]>;
+  getAiAnalysis(id: string): Promise<AiAnalysis | undefined>;
+  createAiAnalysis(input: NewAiAnalysisInput): Promise<AiAnalysis>;
+  updateAiAnalysis(
+    id: string,
+    patch: AiAnalysisUpdate
+  ): Promise<AiAnalysis | undefined>;
+  // 삭제 전에 보관 파일(trashFile)로 남긴다.
+  deleteAiAnalysis(
+    id: string
+  ): Promise<{ analysis: AiAnalysis; trashFile: string } | undefined>;
 }

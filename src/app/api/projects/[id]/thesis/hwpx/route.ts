@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { getApiDenial } from "@/lib/auth/dal";
+import { CITATION_STYLE_IDS, type CitationStyleId } from "@/lib/bibliography/styles";
 import { buildThesisHwpx } from "@/lib/hwpx/buildThesisHwpx";
 import { sanitizeFolderName } from "@/lib/obsidian/paths";
 import { getStore } from "@/lib/storage";
@@ -7,6 +9,9 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  // 로그인 모드: 논문 내보내기는 개인 기능(비로그인 401, 권한 없음 403).
+  const authDenied = await getApiDenial("personal");
+  if (authDenied) return authDenied;
   const { id } = await params;
   const store = getStore();
 
@@ -26,11 +31,17 @@ export async function GET(
     );
   }
 
-  const materials = await store.listMaterials(id);
+  // 인용된 자료는 다른 프로젝트 자료일 수도 있어 Library 전체에서 찾는다(인용되지 않은 자료는 넣지 않음).
+  const materials = await store.listAllMaterials();
+  // 인용 스타일: ?style=author-year | numeric (없거나 모르는 값이면 저자-연도)
+  const requested = new URL(request.url).searchParams.get("style") ?? "";
+  const styleId: CitationStyleId = (CITATION_STYLE_IDS as string[]).includes(requested)
+    ? (requested as CitationStyleId)
+    : "author-year";
 
   let bytes: Uint8Array;
   try {
-    bytes = buildThesisHwpx(thesis, materials);
+    bytes = buildThesisHwpx(thesis, materials, { styleId });
   } catch (err) {
     return NextResponse.json(
       {

@@ -24,7 +24,7 @@ export default function ObsidianSettingsForm({
   return (
     <form
       action={formAction}
-      className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+      className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-6"
     >
       <div className="flex flex-col gap-1.5">
         <label
@@ -39,7 +39,7 @@ export default function ObsidianSettingsForm({
           type="text"
           defaultValue={state.vaultPath}
           placeholder="예) /Users/사용자명/Documents/Obsidian Vault"
-          className="rounded-lg border border-slate-300 px-3 py-2.5 font-mono text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+          className="rounded-lg border border-slate-300 px-3 py-2.5 font-mono text-sm focus:border-navy-600 focus:outline-none focus:ring-2 focus:ring-navy-100"
         />
         <p className="text-xs text-slate-500">
           macOS Finder에서 폴더를 Cmd+I(정보 가져오기)로 열면 전체 경로를
@@ -52,7 +52,7 @@ export default function ObsidianSettingsForm({
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-lg bg-navy-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-navy-600 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isPending ? "확인 중..." : "경로 확인 및 저장"}
         </button>

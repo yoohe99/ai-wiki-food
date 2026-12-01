@@ -1,4 +1,5 @@
 import { getGoogleOAuthEnv } from "@/lib/googleDrive/env";
+import { isReadOnlyDemo, READ_ONLY_MESSAGE } from "@/lib/demoMode";
 import { getDriveClient } from "@/lib/googleDrive/driveClient";
 import { clearTokens } from "@/lib/googleDrive/tokenStore";
 import type { GoogleAuthStatus } from "@/lib/googleDrive/types";
@@ -9,6 +10,9 @@ import type { GoogleAuthStatus } from "@/lib/googleDrive/types";
  * 연결 안 됨 + 사유를 함께 반환한다.
  */
 export async function getGoogleAuthStatus(): Promise<GoogleAuthStatus> {
+  if (isReadOnlyDemo()) {
+    return { connected: false, message: READ_ONLY_MESSAGE };
+  }
   if (!getGoogleOAuthEnv()) {
     return {
       connected: false,

@@ -15,7 +15,7 @@ function DeleteSubmitButton({
     <button
       type="submit"
       disabled={disabled || pending}
-      className="rounded-lg bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-50"
+      className="rounded-lg bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-50"
     >
       {pending ? "삭제 중..." : label}
     </button>
@@ -70,10 +70,10 @@ export default function ConfirmDeleteDialog({
           // 창 바깥(배경)을 누르면 닫는다.
           if (e.target === dialogRef.current) close();
         }}
-        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-slate-200 bg-white p-0 text-slate-800 shadow-xl backdrop:bg-slate-900/40"
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-slate-200 bg-white p-0 text-slate-800 shadow-xl backdrop:bg-navy-950/40"
       >
         <form action={action} className="flex flex-col gap-4 p-6">
-          <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+          <h2 className="text-section-title">{title}</h2>
           <div className="flex flex-col gap-3 text-sm leading-relaxed text-slate-600">
             {children}
           </div>
@@ -81,7 +81,7 @@ export default function ConfirmDeleteDialog({
           {requireText && (
             <div className="flex flex-col gap-1.5">
               <label htmlFor="confirmName" className="text-sm font-medium text-slate-700">
-                삭제하려면 <span className="font-semibold text-rose-600">{requireText}</span>
+                삭제하려면 <span className="font-semibold text-navy-900 underline decoration-navy-300">{requireText}</span>
                 을(를) 그대로 입력하세요.
               </label>
               <input
@@ -91,7 +91,7 @@ export default function ConfirmDeleteDialog({
                 autoComplete="off"
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
-                className="rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-100"
+                className="rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-navy-600 focus:outline-none focus:ring-2 focus:ring-navy-100"
               />
             </div>
           )}

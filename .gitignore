@@ -40,6 +40,8 @@ yarn-error.log*
 
 # 연구 데이터 저장 파일 (로컬 전용, 저장소에 포함하지 않음)
 /data/
+# 읽기 전용 시연판용 데이터 복사본(Vercel CLI로만 올리고 GitHub에는 올리지 않음)
+/demo-data/
 
 # typescript
 *.tsbuildinfo

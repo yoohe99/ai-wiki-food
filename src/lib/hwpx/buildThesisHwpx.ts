@@ -1,5 +1,7 @@
 import { HWPXBuilder, write } from "hwpx-js";
 import { fixSectionSecPrPlacement } from "@/lib/hwpx/fixSectionSecPr";
+import type { CitationStyleId } from "@/lib/bibliography/styles";
+import { buildThesisCitations } from "@/lib/thesis/citations";
 import type { ResearchMaterial, ThesisDocument } from "@/lib/types";
 
 // hwpx-js의 setPageSettings는 mm 단위를 받아 내부에서 HWPUNIT으로 변환한다
@@ -26,18 +28,32 @@ function splitParagraphs(body: string): string[] {
     .filter(Boolean);
 }
 
+export interface BuildThesisHwpxOptions {
+  /** 본문 인용 스타일(기본: 저자-연도) */
+  styleId?: CitationStyleId;
+}
+
 /**
- * 저장된 ThesisDocument + 프로젝트의 실제 ResearchMaterial 목록을 받아
- * HWPX 바이너리(Uint8Array)를 생성한다.
+ * 저장된 ThesisDocument + Library 자료 목록을 받아 HWPX 바이너리(Uint8Array)를 생성한다.
  *
- * 참고문헌은 반드시 전달받은 materials에서만 구성하며, 존재하지 않는
- * 출처나 참고문헌을 임의로 만들어내지 않는다. materials가 비어 있으면
- * 참고문헌 절 자체를 생성하지 않는다.
+ * 인용(STEP 10-9): 논문 작성 화면과 같은 함수(buildThesisCitations, STEP 10-8)로
+ * - 본문의 [M1] 표기를 번호표에 따라 인용 형식(저자-연도 또는 번호)으로 바꾸고,
+ * - 본문에서 실제로 인용된 자료만 참고문헌에 한 번씩 넣는다(형식은 10-6의 formatReference).
+ * 번호표에 없는 [M] 표기는 바꾸지 않고 그대로 둔다. 인용된 자료가 없으면 참고문헌 절을 만들지 않는다.
+ * materials는 인용 번호가 가리키는 자료를 찾는 데만 쓴다(다른 프로젝트 자료도 인용될 수 있어 Library 전체를 넘긴다).
+ * 존재하지 않는 출처나 참고문헌을 임의로 만들어내지 않는다.
  */
 export function buildThesisHwpx(
   thesis: ThesisDocument,
-  materials: ResearchMaterial[]
+  materials: ResearchMaterial[],
+  options: BuildThesisHwpxOptions = {}
 ): Uint8Array {
+  const citations = buildThesisCitations(
+    thesis,
+    new Map(materials.map((m) => [m.id, m])),
+    options.styleId ?? "author-year"
+  );
+
   const builder = new HWPXBuilder();
 
   builder.setPageSettings(A4_PAGE_SETTINGS);
@@ -68,7 +84,7 @@ export function buildThesisHwpx(
   // 표지와 본문을 구분하기 위해 새 섹션(페이지)에서 시작한다.
   builder.addSection();
 
-  for (const section of thesis.sections) {
+  thesis.sections.forEach((section, index) => {
     const fontSize =
       section.type === "chapter" ? CHAPTER_FONT_SIZE : SECTION_FONT_SIZE;
 
@@ -77,7 +93,8 @@ export function buildThesisHwpx(
       bold: true,
     });
 
-    const paragraphs = splitParagraphs(section.body);
+    // 화면 미리보기와 같은 인용 변환 결과를 쓴다(저장된 본문은 바꾸지 않음).
+    const paragraphs = splitParagraphs(citations.sections[index]?.convertedBody ?? section.body);
     if (paragraphs.length === 0) {
       builder.addEmptyParagraph();
     } else {
@@ -86,21 +103,22 @@ export function buildThesisHwpx(
       }
     }
     builder.addEmptyParagraph();
-  }
+  });
 
-  // 실제로 등록된 연구 자료가 있을 때만 참고문헌을 생성한다.
-  if (materials.length > 0) {
+  // 본문에서 실제로 인용된 자료가 있을 때만 참고문헌을 만든다. 본문과 구분되도록 빈 줄을 하나 더 두고
+  // 장 제목과 같은 크기·굵기로 제목을 쓴다(hwpx-js에 문단 간격 옵션이 없어 빈 문단으로 간격을 준다).
+  if (citations.references.length > 0) {
+    builder.addEmptyParagraph();
     builder.addParagraph("참고문헌", {
       fontSize: CHAPTER_FONT_SIZE,
       bold: true,
     });
-    for (const material of materials) {
-      const authors = material.authors.trim() || "저자 미상";
-      const year = material.year.trim() || "연도 미상";
-      const title = material.title.trim() || "(제목 없음)";
-      builder.addParagraph(`${authors} (${year}). ${title}.`, {
-        fontSize: BODY_FONT_SIZE,
-      });
+    builder.addEmptyParagraph();
+    for (const reference of citations.references) {
+      builder.addParagraph(
+        [reference.label, reference.text].filter(Boolean).join(" "),
+        { fontSize: BODY_FONT_SIZE }
+      );
     }
   }
 

@@ -11,6 +11,9 @@ import {
   materialYear,
   parseMaterialLanguage,
   parseMaterialType,
+  biblioSummary,
+  doiUrl,
+  materialMatchesSearch,
 } from "@/lib/materials";
 import type { ResearchMaterial } from "@/lib/types";
 
@@ -52,11 +55,11 @@ const EMPTY_FILTERS: Filters = {
 };
 
 const SELECT_CLASS =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100";
+  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-navy-600 focus:outline-none focus:ring-2 focus:ring-navy-100";
 const BUTTON_CLASS =
   "rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50";
 const DELETE_BUTTON_CLASS =
-  "rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50";
+  "rounded-lg border border-navy-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy-900 underline decoration-navy-300 underline-offset-2 transition-colors hover:bg-navy-50";
 
 function splitList(value: string): string[] {
   return value
@@ -104,21 +107,6 @@ function toQueryString(filters: Filters): string {
   return query ? `?${query}` : "";
 }
 
-function matchesSearch(material: ResearchMaterial, q: string): boolean {
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return true;
-  const haystack = [
-    material.title,
-    material.authors,
-    material.keywords,
-    material.tags,
-    material.abstract,
-  ]
-    .join("\n")
-    .toLowerCase();
-  // 여러 단어를 입력하면 모든 단어가 들어 있는 자료만 보여 준다.
-  return words.every((word) => haystack.includes(word));
-}
 
 function compareItems(sort: SortKey) {
   const newest = (a: LibraryItem, b: LibraryItem) =>
@@ -206,7 +194,7 @@ export default function LibraryBrowser({
         if (filters.year && (materialYear(item) ?? "none") !== filters.year) {
           return false;
         }
-        return matchesSearch(item, filters.q);
+        return materialMatchesSearch(item, filters.q);
       })
       .sort(compareItems(filters.sort));
   }, [items, filters]);
@@ -266,18 +254,34 @@ export default function LibraryBrowser({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold text-slate-900">라이브러리</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-page-title">라이브러리</h1>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/library/drive"
+              className="rounded-lg bg-navy-900 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-navy-800"
+            >
+              Google Drive에서 가져오기
+            </Link>
+            <Link
+              href={`/library/import${filters.project ? `?project=${encodeURIComponent(filters.project)}` : ""}`}
+              className="rounded-lg border border-navy-200 bg-white px-3 py-1.5 text-sm font-semibold text-navy-800 transition-colors hover:bg-navy-50"
+            >
+              CSV 일괄 등록
+            </Link>
+          </div>
+        </div>
         <p className="text-sm text-slate-600">
           모든 프로젝트의 연구 자료를 한곳에서 찾고 관리합니다.
         </p>
         <p className="mt-2 text-sm text-slate-700">
           전체 자료{" "}
-          <span className="text-lg font-bold text-indigo-600">{items.length}</span>
+          <span className="text-lg font-bold text-navy-700">{items.length}</span>
           건 · 프로젝트 {projects.length}개
         </p>
       </div>
 
-      <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
         <div className="relative">
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -300,7 +304,7 @@ export default function LibraryBrowser({
             value={filters.q}
             onChange={(e) => update({ q: e.target.value })}
             placeholder="제목·저자·키워드·태그·초록에서 검색"
-            className="w-full rounded-xl border border-slate-300 py-3 pl-11 pr-4 text-base focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+            className="w-full rounded-xl border border-slate-300 py-3 pl-11 pr-4 text-base focus:border-navy-600 focus:outline-none focus:ring-2 focus:ring-navy-100"
           />
         </div>
 
@@ -408,7 +412,7 @@ export default function LibraryBrowser({
                 type="button"
                 onClick={() => update({ [chip.key]: "" })}
                 aria-label={`${chip.label} 조건 해제`}
-                className="inline-flex max-w-full items-center gap-1 rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
+                className="inline-flex max-w-full items-center gap-1 rounded-full bg-navy-50 px-3 py-1 text-xs font-medium text-navy-800 hover:bg-navy-100"
               >
                 <span className="truncate">{chip.label}</span>
                 <span aria-hidden="true">×</span>
@@ -443,7 +447,7 @@ export default function LibraryBrowser({
           <select
             value={filters.sort}
             onChange={(e) => update({ sort: e.target.value as SortKey })}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 focus:border-navy-600 focus:outline-none focus:ring-2 focus:ring-navy-100"
           >
             {Object.entries(SORT_LABEL).map(([key, label]) => (
               <option key={key} value={key}>
@@ -462,7 +466,7 @@ export default function LibraryBrowser({
           </p>
           <Link
             href="/projects"
-            className="mt-4 inline-block rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-500"
+            className="mt-4 inline-block rounded-lg bg-navy-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-navy-600"
           >
             연구 프로젝트로 가기
           </Link>
@@ -491,7 +495,7 @@ export default function LibraryBrowser({
               <li
                 key={item.id}
                 id={`material-${item.id}`}
-                className="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+                className="scroll-mt-24 rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -508,7 +512,7 @@ export default function LibraryBrowser({
                     <span className="rounded-md bg-amber-50 px-2 py-0.5 font-medium text-amber-700">
                       {MATERIAL_STATUS_LABEL[item.status]}
                     </span>
-                    <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-medium text-indigo-700">
+                    <span className="rounded-md bg-navy-50 px-2 py-0.5 font-medium text-navy-800">
                       관련도 {item.relevance ?? "미평가"}
                     </span>
                   </div>
@@ -521,6 +525,12 @@ export default function LibraryBrowser({
                     >
                       {isOpen ? "상세 닫기" : "상세 보기"}
                     </button>
+                    <Link
+                      href={`/analysis?material=${encodeURIComponent(item.id)}`}
+                      className={BUTTON_CLASS}
+                    >
+                      AI 요약
+                    </Link>
                     {item.projectName !== null && (
                       <>
                         <Link
@@ -561,7 +571,7 @@ export default function LibraryBrowser({
                   {item.projectName !== null ? (
                     <Link
                       href={`/projects/${item.projectId}#material-${item.id}`}
-                      className="font-medium text-indigo-600 hover:underline"
+                      className="font-medium text-navy-700 hover:underline"
                     >
                       {item.projectName}
                     </Link>
@@ -575,7 +585,7 @@ export default function LibraryBrowser({
                     {keywords.map((keyword) => (
                       <span
                         key={`k-${keyword}`}
-                        className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700"
+                        className="rounded-full bg-navy-50 px-2.5 py-0.5 text-xs font-medium text-navy-800"
                       >
                         {keyword}
                       </span>
@@ -594,13 +604,26 @@ export default function LibraryBrowser({
                 {isOpen && (
                   <dl className="mt-4 grid gap-3 border-t border-slate-100 pt-4 text-sm sm:grid-cols-[8rem_1fr]">
                     <DetailRow label="출처" value={item.source} />
+                    {biblioSummary(item) && <DetailRow label="서지정보" value={biblioSummary(item)} />}
+                    {item.doi && (
+                      <DetailRow label="DOI">
+                        <a
+                          href={doiUrl(item.doi)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="break-all text-navy-700 hover:underline"
+                        >
+                          {item.doi}
+                        </a>
+                      </DetailRow>
+                    )}
                     <DetailRow label="URL">
                       {item.url && (
                         <a
                           href={item.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="break-all text-indigo-600 hover:underline"
+                          className="break-all text-navy-700 hover:underline"
                         >
                           {item.url}
                         </a>

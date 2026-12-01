@@ -16,7 +16,8 @@ export async function getAuthenticatedClient() {
   const client = createOAuthClient();
   client.setCredentials(tokens);
   client.on("tokens", (newTokens) => {
-    void saveTokens(newTokens);
+    // 갱신된 토큰 저장 실패는 다음 요청에서 다시 갱신하면 되므로 요청을 실패시키지 않는다.
+    saveTokens(newTokens).catch(() => undefined);
   });
 
   return client;

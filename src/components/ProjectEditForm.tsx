@@ -11,7 +11,7 @@ import type { ResearchProject } from "@/lib/types";
 const initialState: SaveProjectActionState = { status: "idle", message: "" };
 
 const INPUT_CLASS =
-  "rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100";
+  "rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-navy-600 focus:outline-none focus:ring-2 focus:ring-navy-100";
 const INPUT_ERROR_CLASS =
   "rounded-lg border border-rose-400 px-3 py-2.5 text-sm focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-100";
 
@@ -34,7 +34,7 @@ export default function ProjectEditForm({
     <form
       action={formAction}
       noValidate
-      className="flex flex-col gap-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+      className="flex flex-col gap-5 rounded-xl border border-slate-200 bg-white p-6"
     >
       {state.status === "error" && (
         <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
@@ -100,7 +100,7 @@ export default function ProjectEditForm({
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-lg bg-navy-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-navy-600 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isPending ? "저장 중..." : "수정 내용 저장"}
         </button>

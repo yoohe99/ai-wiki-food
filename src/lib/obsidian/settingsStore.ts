@@ -1,4 +1,5 @@
 import { mkdir, readFile, writeFile } from "fs/promises";
+import { assertWritable, isReadOnlyDemo } from "@/lib/demoMode";
 import os from "os";
 import path from "path";
 import type { ObsidianSettings } from "@/lib/obsidian/types";
@@ -13,6 +14,8 @@ export function getDefaultVaultPath(): string {
 }
 
 export async function getObsidianSettings(): Promise<ObsidianSettings> {
+  // 시연판에서는 Obsidian을 쓰지 않는다. 서버 컴퓨터의 홈 폴더 경로가 화면에 보이지 않도록 안내 문구만 돌려준다.
+  if (isReadOnlyDemo()) return { vaultPath: "(읽기 전용 시연판에서는 사용하지 않음)" };
   try {
     const raw = await readFile(SETTINGS_FILE, "utf-8");
     const parsed = JSON.parse(raw) as Partial<ObsidianSettings>;
@@ -25,6 +28,7 @@ export async function getObsidianSettings(): Promise<ObsidianSettings> {
 export async function saveObsidianSettings(
   settings: ObsidianSettings
 ): Promise<void> {
+  assertWritable();
   await mkdir(SETTINGS_DIR, { recursive: true });
   await writeFile(
     SETTINGS_FILE,

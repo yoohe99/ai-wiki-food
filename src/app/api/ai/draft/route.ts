@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { isReadOnlyDemo, READ_ONLY_MESSAGE } from "@/lib/demoMode";
+import { getApiDenial } from "@/lib/auth/dal";
 import { getAiWritingProvider } from "@/lib/ai";
 import type { AiWritingRequest, WritingType } from "@/lib/ai/types";
 
@@ -11,6 +13,16 @@ const VALID_TYPES: WritingType[] = [
 ];
 
 export async function POST(request: Request) {
+  // 읽기 전용 시연판에서는 AI를 호출하지 않는다(connected: false → 화면에 안내로 표시).
+  if (isReadOnlyDemo()) {
+    return NextResponse.json(
+      { connected: false, success: false, message: READ_ONLY_MESSAGE },
+      { status: 403 }
+    );
+  }
+  // 로그인 모드: 비로그인 401, 권한 없음 403(로컬 모드에서는 항상 허용).
+  const authDenied = await getApiDenial("ai");
+  if (authDenied) return authDenied;
   const body = await request.json().catch(() => null);
 
   if (

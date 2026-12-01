@@ -30,7 +30,7 @@ export default function GoogleDriveExportPanel({
   );
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="rounded-xl border border-slate-200 bg-white p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-semibold text-slate-900">
@@ -49,7 +49,7 @@ export default function GoogleDriveExportPanel({
         </div>
         <Link
           href="/settings/google-drive"
-          className="shrink-0 text-xs font-medium text-indigo-600 hover:underline"
+          className="shrink-0 text-xs font-medium text-navy-700 hover:underline"
         >
           연결 설정
         </Link>
@@ -63,7 +63,7 @@ export default function GoogleDriveExportPanel({
           <select
             name="format"
             defaultValue="markdown"
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+            className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-navy-600 focus:outline-none focus:ring-2 focus:ring-navy-100"
           >
             <option value="markdown">Markdown (.md)</option>
             <option value="google-doc">Google Docs (준비 중)</option>
@@ -71,7 +71,7 @@ export default function GoogleDriveExportPanel({
           <button
             type="submit"
             disabled={isPending}
-            className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg bg-navy-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-navy-600 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isPending ? "내보내는 중..." : "Google Drive로 내보내기"}
           </button>
@@ -81,7 +81,7 @@ export default function GoogleDriveExportPanel({
           내보내려면 먼저{" "}
           <Link
             href="/settings/google-drive"
-            className="text-indigo-600 hover:underline"
+            className="text-navy-700 hover:underline"
           >
             설정 화면
           </Link>

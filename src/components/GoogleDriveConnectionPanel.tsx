@@ -22,7 +22,7 @@ export default function GoogleDriveConnectionPanel({
   );
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div className="rounded-xl border border-slate-200 bg-white p-6">
       <p className="text-sm font-medium text-slate-700">
         연결 상태:{" "}
         {status.connected ? (
@@ -52,9 +52,9 @@ export default function GoogleDriveConnectionPanel({
           <a
             href={envConfigured ? "/api/auth/google/login" : undefined}
             aria-disabled={!envConfigured}
-            className={`inline-block rounded-lg px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors ${
+            className={`inline-block rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition-colors ${
               envConfigured
-                ? "bg-indigo-600 hover:bg-indigo-500"
+                ? "bg-navy-700 hover:bg-navy-600"
                 : "pointer-events-none bg-slate-300"
             }`}
           >

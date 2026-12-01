@@ -27,8 +27,8 @@ type RelevanceFilter = "" | "3+" | "4+";
 type Order = "asc" | "desc";
 
 const SELECT_CLASS =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100";
-const BAR_COLOR = "#4f46e5"; // 앱 강조색(indigo-600), 대시보드 막대와 같은 색
+  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-navy-600 focus:outline-none focus:ring-2 focus:ring-navy-100";
+const BAR_COLOR = "#4f46e5"; // 앱 강조색(navy-700), 대시보드 막대와 같은 색
 const MAX_YEAR_SPAN = 60; // 빈 해까지 모두 그릴 최대 연도 범위
 
 // 관련도 4~5점은 논문 핵심 자료 후보로 따로 표시한다(점 + 글자, 색만으로 구분하지 않음).
@@ -129,7 +129,7 @@ export default function TimelineBrowser({
         </p>
       </div>
 
-      <section className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-4 sm:p-5">
+      <section className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-4 sm:p-5">
         <label className="flex flex-col gap-1 text-xs font-medium text-slate-500">
           프로젝트
           <select value={project} onChange={(e) => setProject(e.target.value)} className={SELECT_CLASS}>
@@ -185,7 +185,7 @@ export default function TimelineBrowser({
           </p>
           <Link
             href="/projects"
-            className="mt-4 inline-block rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-500"
+            className="mt-4 inline-block rounded-lg bg-navy-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-navy-600"
           >
             연구 프로젝트로 가기
           </Link>
@@ -203,7 +203,7 @@ export default function TimelineBrowser({
         </div>
       ) : (
         <>
-          <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="font-semibold text-slate-900">연도별 자료 수</h2>
               <p className="text-xs text-slate-500">
@@ -236,7 +236,7 @@ export default function TimelineBrowser({
                           onClick={() => scrollToYear(year)}
                           title={`${year}년: ${count}건${keyCount ? ` (관련도 4~5점 ${keyCount}건)` : ""}`}
                           aria-label={`${year}년 자료 ${count}건${count ? ", 목록으로 이동" : ""}`}
-                          className="group flex min-w-8 flex-1 flex-col items-center rounded-md pb-1 enabled:cursor-pointer enabled:hover:bg-indigo-50 disabled:cursor-default"
+                          className="group flex min-w-8 flex-1 flex-col items-center rounded-md pb-1 enabled:cursor-pointer enabled:hover:bg-navy-50 disabled:cursor-default"
                         >
                           <div className="flex h-36 w-full flex-col items-center justify-end border-b border-slate-300 pt-5">
                             {count > 0 && (
@@ -302,7 +302,7 @@ function YearSection({
   items: TimelineItem[];
 }) {
   return (
-    <li id={id} className="scroll-mt-24 rounded-xl border border-slate-200 bg-white shadow-sm">
+    <li id={id} className="scroll-mt-24 rounded-xl border border-slate-200 bg-white">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-slate-100 px-5 py-3">
         <h2 className="text-lg font-bold text-slate-900">{title}</h2>
         <span className="text-sm text-slate-500">{items.length}건</span>
@@ -314,7 +314,7 @@ function YearSection({
             <div className="min-w-0 flex-1">
               <Link
                 href={`/library?open=${encodeURIComponent(item.id)}`}
-                className="block font-medium text-slate-900 hover:text-indigo-600 hover:underline"
+                className="block font-medium text-slate-900 hover:text-navy-700 hover:underline"
               >
                 {item.title}
               </Link>
@@ -338,12 +338,12 @@ function YearSection({
                 {MATERIAL_STATUS_LABEL[item.status]}
               </span>
               {isKeyMaterial(item) ? (
-                <span className="inline-flex items-center gap-1 rounded-md bg-indigo-600 px-2 py-0.5 font-semibold text-white">
+                <span className="inline-flex items-center gap-1 rounded-md bg-navy-700 px-2 py-0.5 font-semibold text-white">
                   <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-white" />
                   관련도 {item.relevance}
                 </span>
               ) : (
-                <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-indigo-700">
+                <span className="rounded-md bg-navy-50 px-2 py-0.5 text-navy-800">
                   관련도 {item.relevance ?? "미평가"}
                 </span>
               )}

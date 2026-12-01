@@ -1,4 +1,8 @@
-import { getGeminiEnv } from "@/lib/ai/env";
+import {
+  callGemini,
+  DEFAULT_GEMINI_MODEL,
+  type GeminiRequestConfig,
+} from "@/lib/ai/geminiClient";
 import type {
   AiWritingProvider,
   AiWritingRequest,
@@ -21,10 +25,14 @@ import type {
 //    1.6초 만에 정상적인 한국어 초안을 반환함. 이에 따라 무료 등급이 제공되고
 //    비용도 더 낮은 이 모델로 교체한다 — 타임아웃 값 자체는 그대로 30초를 유지한다
 //    (응답이 1~2초면 충분하므로 늘릴 필요가 없다).
-const MODEL = "gemini-3.5-flash-lite";
-const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
-const MAX_OUTPUT_TOKENS = 1200;
-const REQUEST_TIMEOUT_MS = 30_000;
+//
+// 실제 호출(요청·인증·시간 제한·오류 분류)은 geminiClient.ts의 callGemini가 담당하고,
+// 이 파일은 글쓰기용 프롬프트와 글쓰기 전용 설정만 가진다.
+const WRITING_CONFIG: GeminiRequestConfig = {
+  model: DEFAULT_GEMINI_MODEL,
+  maxOutputTokens: 1200,
+  timeoutMs: 30_000,
+};
 
 const WRITING_TYPE_GUIDE: Record<WritingType, string> = {
   introduction:
@@ -59,139 +67,35 @@ function buildUserInput(request: AiWritingRequest): string {
 ${request.keyPoints}`;
 }
 
-interface GeminiPart {
-  text?: string;
-}
-
-interface GeminiCandidate {
-  content?: { parts?: GeminiPart[] };
-}
-
-interface GeminiGenerateContentResponse {
-  candidates?: GeminiCandidate[];
-  promptFeedback?: { blockReason?: string };
-}
-
-function extractText(data: GeminiGenerateContentResponse): string {
-  const candidates = data.candidates ?? [];
-  return candidates
-    .flatMap((candidate) => candidate.content?.parts ?? [])
-    .map((part) => part.text ?? "")
-    .join("\n")
-    .trim();
-}
-
 /**
- * Google Gemini API(generateContent)를 사용해 실제로 초안을 생성하는 Provider.
+ * Google Gemini API를 사용해 실제로 초안을 생성하는 Provider.
  * API 키가 없으면 이 클래스 자체가 생성되지 않으므로(src/lib/ai/index.ts 참고),
- * 이 안의 fetch 호출은 키가 설정된 경우에만 실행된다.
+ * 외부 호출은 키가 설정된 경우에만 일어난다. callGemini도 키가 없으면 호출하지 않는다.
  */
 export class GeminiAiProvider implements AiWritingProvider {
   async generateDraft(request: AiWritingRequest): Promise<AiWritingResult> {
-    const env = getGeminiEnv();
-    if (!env) {
-      // 이 분기는 정상적으로는 도달하지 않는다(getAiWritingProvider가 먼저 걸러냄).
-      // 방어적으로 한 번 더 막아, 키가 없는 상태에서는 절대 호출하지 않는다.
+    const result = await callGemini(
+      {
+        systemInstruction: buildSystemInstruction(request.writingType),
+        userText: buildUserInput(request),
+      },
+      WRITING_CONFIG
+    );
+
+    if (!result.ok) {
       return {
-        connected: false,
+        // 키가 없어 호출하지 않은 경우만 "미연결", 나머지는 "연결됐지만 이번 호출 실패".
+        connected: result.error !== "not-configured",
         success: false,
-        message: "GEMINI_API_KEY가 설정되어 있지 않습니다.",
+        message: result.message,
       };
     }
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
-    try {
-      const res = await fetch(API_URL, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-goog-api-key": env.apiKey,
-        },
-        body: JSON.stringify({
-          contents: [
-            { role: "user", parts: [{ text: buildUserInput(request) }] },
-          ],
-          systemInstruction: {
-            parts: [{ text: buildSystemInstruction(request.writingType) }],
-          },
-          generationConfig: {
-            maxOutputTokens: MAX_OUTPUT_TOKENS,
-          },
-        }),
-        signal: controller.signal,
-      });
-
-      if (!res.ok) {
-        return {
-          connected: true,
-          success: false,
-          message: classifyErrorStatus(res.status),
-        };
-      }
-
-      const data = (await res.json()) as GeminiGenerateContentResponse;
-
-      if (data.promptFeedback?.blockReason) {
-        return {
-          connected: true,
-          success: false,
-          message: `AI가 안전상의 이유로 응답을 생성하지 않았습니다 (사유: ${data.promptFeedback.blockReason}). 입력 내용을 수정해 다시 시도하세요.`,
-        };
-      }
-
-      const draft = extractText(data);
-
-      if (!draft) {
-        return {
-          connected: true,
-          success: false,
-          message: "AI 응답에서 본문을 찾지 못했습니다. 다시 시도해주세요.",
-        };
-      }
-
-      return {
-        connected: true,
-        success: true,
-        draft,
-        message: "AI가 초안을 생성했습니다.",
-      };
-    } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") {
-        return {
-          connected: true,
-          success: false,
-          message:
-            "AI 응답 시간이 너무 오래 걸려 요청을 중단했습니다. 잠시 후 다시 시도하세요.",
-        };
-      }
-      return {
-        connected: true,
-        success: false,
-        message: `AI 서비스에 연결하지 못했습니다: ${
-          err instanceof Error ? err.message : String(err)
-        }`,
-      };
-    } finally {
-      clearTimeout(timeout);
-    }
+    return {
+      connected: true,
+      success: true,
+      draft: result.text,
+      message: "AI가 초안을 생성했습니다.",
+    };
   }
-}
-
-// Gemini API 오류 가이드(ai.google.dev/gemini-api/docs/troubleshooting) 기준 분류.
-function classifyErrorStatus(status: number): string {
-  if (status === 400 || status === 403) {
-    return "API 키가 유효하지 않습니다. 서버의 GEMINI_API_KEY 값을 확인하세요.";
-  }
-  if (status === 402) {
-    return "결제/크레딧 관련 문제로 요청이 거부되었습니다. Google AI Studio의 결제 상태를 확인하세요.";
-  }
-  if (status === 429) {
-    return "요청이 많아 사용량 한도(무료 등급 한도 포함)를 초과했습니다. 잠시 후 다시 시도하세요.";
-  }
-  if (status === 408 || status === 503 || status >= 500) {
-    return "AI 서비스에 일시적인 문제가 발생했습니다. 잠시 후 다시 시도하세요.";
-  }
-  return `AI 요청이 거부되었습니다 (상태 코드 ${status}).`;
 }
